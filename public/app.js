@@ -4,6 +4,7 @@ import {
 } from './data.js';
 import { chartConfig, regionColor, DASHES, won, groupTitle } from './chart.js';
 import { downloadExcel } from './excel.js';
+import { queryPrices } from './upstream.js';
 
 const $ = (id) => document.getElementById(id);
 const PAGE_SIZE = 20;
@@ -31,6 +32,7 @@ const state = {
   autoNote: '',
   page: 0,
   hasServerKey: false,
+  direct: false, // 서버가 없는 정적 배포에서는 브라우저가 API를 직접 호출한다.
   sel: {
     items: new Set(['211', '231']),
     ses: new Set(['01', '02']),
@@ -42,6 +44,7 @@ const state = {
 let charts = [];
 let controller = null;
 let exporting = false;
+let ready = Promise.resolve(); // 실행 방식(서버·직접 호출) 확인이 끝나면 완료
 
 /* ---------- 조회 ---------- */
 
@@ -52,9 +55,10 @@ async function requestSlice(task, query, key, signal) {
     sgg: task.region.code,
     item: task.item.code,
   });
+  if (state.direct) return queryPrices({ ...Object.fromEntries(params), key, signal });
   let response;
   try {
-    response = await fetch(`/api/price?${params}`, { headers: key ? { 'x-service-key': key } : {}, signal });
+    response = await fetch(`api/price?${params}`,{ headers: key ? { 'x-service-key': key } : {}, signal });
   } catch (error) {
     if (error.name === 'AbortError') throw error;
     throw Object.assign(new Error('로컬 서버에 연결하지 못했습니다. 서버가 켜져 있는지 확인하세요.'), { code: 'LOCAL' });
@@ -67,6 +71,8 @@ async function requestSlice(task, query, key, signal) {
 }
 
 async function runQuery() {
+  await ready;
+  if (state.status === 'loading') return;
   const start = $('start').value;
   const end = $('end').value;
   // 서버(.env)에 키가 있으면 브라우저에서는 키를 보내지 않는다.
@@ -74,7 +80,7 @@ async function runQuery() {
   const message = !start || !end ? '시작일과 종료일을 모두 선택하세요.'
     : start > end ? '시작일은 종료일보다 늦을 수 없습니다.'
     : (Date.parse(end) - Date.parse(start)) / 86400000 + 1 > 366 ? '조회 기간은 최대 366일입니다.'
-    : !key && !state.hasServerKey ? '.env 파일에 인증키를 저장하거나 위 칸에 입력하세요.'
+    : !key && !state.hasServerKey ? (state.direct ? '인증키를 먼저 입력하세요.' : '.env 파일에 인증키를 저장하거나 위 칸에 입력하세요.')
     : /[^\x21-\x7e]/.test(key) ? '인증키에 공백이나 한글이 섞여 있습니다. 다시 복사해 주세요.'
     : '';
   $('formMsg').textContent = message;
@@ -398,6 +404,11 @@ async function exportExcel() {
 
 /* ---------- 시작 ---------- */
 
+function useDirectMode() {
+  state.direct = true;
+  $('keyHint').textContent = '인증키는 이 브라우저 탭에만 잠시 보관되며, 조회할 때 공공데이터포털(apis.data.go.kr)로만 전송됩니다.';
+}
+
 // 서버에 인증키가 있으면 입력칸을 숨기고, 탭에 보관했던 키는 지운다.
 function useServerKey() {
   $('key').value = '';
@@ -462,13 +473,15 @@ function init() {
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', render);
   render();
 
-  fetch('/api/status')
-    .then((response) => response.json())
+  ready = fetch('api/status')
+    .then((response) => (response.ok ? response.json() : null))
+    .catch(() => null)
     .then((data) => {
-      state.hasServerKey = Boolean(data.hasServerKey);
-      if (state.hasServerKey) useServerKey();
-    })
-    .catch(() => { $('formMsg').textContent = '로컬 서버에 연결하지 못했습니다.'; });
+      if (typeof data?.hasServerKey !== 'boolean') return useDirectMode();
+      state.hasServerKey = data.hasServerKey;
+      if (state.hasServerKey) return useServerKey();
+      $('keyHint').textContent = '.env 파일에 인증키를 저장하면 입력하지 않아도 됩니다. 여기에 입력한 키는 이 브라우저 탭에만 잠시 보관됩니다.';
+    });
 }
 
 init();

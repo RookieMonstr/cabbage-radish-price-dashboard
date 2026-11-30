@@ -42,6 +42,7 @@ button.primary[aria-disabled="true"] { background: var(--soft); }
 .key-box .hint { flex-basis: 100%; margin: -4px 0 0; }
 .key-box.from-env .hint { margin: 0; font-size: 13px; }
 .error { color: var(--danger); }
+a { color: var(--accent); }
 .query .hint { align-self: center; margin: 0; }
 .chips { display: flex; gap: 6px; align-items: center; min-height: 36px; flex-wrap: wrap; }
 .chip { display: inline-flex; align-items: center; gap: 5px; height: 30px; font-size: 13px; }
