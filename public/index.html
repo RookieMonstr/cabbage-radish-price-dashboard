@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>배추·무 가격 추이</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main>
+    <h1>배추·무 가격 추이</h1>
+
+    <section class="card key-box" aria-label="인증키">
+      <label class="field grow" id="keyField">공공데이터포털 인증키
+        <input type="password" id="key" autocomplete="off" spellcheck="false" placeholder="인증키 붙여 넣기">
+      </label>
+      <button type="button" id="keyToggle" aria-pressed="false">보기</button>
+      <p class="hint" id="keyHint">.env 파일에 인증키를 저장하면 입력하지 않아도 됩니다. 여기에 입력한 키는 이 브라우저 탭에만 잠시 보관됩니다.</p>
+    </section>
+
+    <form class="card query" id="queryForm">
+      <div class="field region-field">지역 (선택하면 바로 반영됩니다)
+        <div class="region-row">
+          <span class="chips" id="regionChips" role="group" aria-label="표시할 지역"></span>
+          <button type="button" class="chip" id="allRegions">전체 선택</button>
+        </div>
+      </div>
+      <label class="field">시작일<input type="date" id="start" required></label>
+      <label class="field">종료일<input type="date" id="end" required></label>
+      <button type="submit" class="primary" id="go">조회</button>
+      <p class="hint error" id="formMsg" role="alert"></p>
+    </form>
+
+    <div class="filters">
+      <div class="field">품목<span class="chips" id="itemChips"></span></div>
+      <div class="field">가격 구분<span class="chips" id="seChips"></span></div>
+      <label class="field">품종<select id="vrty"></select></label>
+      <label class="field">등급<select id="grd"></select></label>
+    </div>
+
+    <div class="section-head">
+      <h2>품목별 최신 조사일과 가격</h2>
+      <button type="button" id="excel">엑셀 다운로드 (차트 포함)</button>
+    </div>
+    <p class="hint" id="excelMsg" role="status">화면에서 선택한 항목과 조회 기간 전체를 차트·가격 자료·조회 조건 시트에 담습니다.</p>
+
+    <div class="banner" id="notice" role="status" hidden></div>
+    <div class="state card" id="state" role="status" aria-live="polite"></div>
+
+    <div id="results" hidden>
+      <div class="grid" id="cards"></div>
+
+      <h2>일별 가격 추이</h2>
+      <div class="grid" id="charts"></div>
+      <p class="hint">단위가 다른 가격은 차트를 나눕니다. 조사 자료가 없는 날은 선을 끊습니다.</p>
+
+      <h2>조사 내역</h2>
+      <div class="card table-card">
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>조사일</th><th>지역</th><th>구분</th><th>품목</th><th>품종</th><th>등급</th>
+                <th class="num">평균가격</th><th>단위</th>
+              </tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+        <div class="pager">
+          <span class="hint" id="count"></span>
+          <span><button type="button" id="prev">이전</button> <button type="button" id="next">다음</button></span>
+        </div>
+      </div>
+    </div>
+
+    <p class="hint">출처: 한국농수산식품유통공사_지역별 품목별 도,소매 가격정보 (공공데이터포털 15156062)</p>
+  </main>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
